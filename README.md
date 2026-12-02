@@ -17,9 +17,9 @@ played it correctly. The problem was getting Finder to use it:
   can't offer it in "Open with".
 - The official `mpv.app` from mpv's GitHub releases is only ad-hoc signed and
   not notarized, so Gatekeeper blocks it.
-- Homebrew can't ship it as a cask either: since Homebrew 5.0 casks must pass
-  Gatekeeper, and the `stolendata-mpv` cask (a third-party build) was disabled on
-  2026-09-01 for exactly that reason.
+- Homebrew can't ship it as a cask either: Homebrew 5.0 announced that casks
+  failing Gatekeeper would be disabled, and in September 2026 they were,
+  including the `stolendata-mpv` cask (a third-party build).
 
 So I wrote a tiny droplet that I build locally (no Gatekeeper prompt) and that
 hands files to Homebrew's mpv.
@@ -197,6 +197,29 @@ The result is the same as step 1 (it still needs step 3 for the mpv icon).
 - The app is named `mpv.app` because that name is what Finder shows in
   "Open with".
 - macOS places round icons on a light grey rounded square. That's normal.
+
+## Troubleshooting
+
+**Colours still shift every few seconds in mpv.** If the picture is correct
+most of the time but the colour grading changes for a few seconds at a time,
+over and over, the file itself is the problem, not the player. Some WEB-DL
+releases are stitched from streaming segments and their Dolby Vision metadata
+no longer lines up with the frames, so every player applies the wrong colour
+mapping for stretches of the movie. Settings like `hdr-compute-peak=no` won't
+help. Get a different release (a UHD BluRay remux, or one labelled
+"DV HDR10" / "DV P8", which has an HDR10 base layer).
+
+You can inspect a file's Dolby Vision metadata with
+[dovi_tool](https://github.com/quietvoid/dovi_tool) (`brew install dovi_tool`):
+
+```
+ffmpeg -i movie.mkv -map 0:v:0 -c:v copy -bsf:v hevc_mp4toannexb -f hevc - \
+  | dovi_tool extract-rpu - -o RPU.bin
+dovi_tool info -s -i RPU.bin
+```
+
+Lots of "Unexpected RPU NALU" warnings, or a frame count well below the
+video's, are signs of a broken rip.
 
 ## Similar projects
 
